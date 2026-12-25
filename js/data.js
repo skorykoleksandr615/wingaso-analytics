@@ -256,7 +256,14 @@ WA.loadCore = async () => {
 
 WA.loadAgg = async () => {
   if (WA.aggregated) return WA.aggregated;
-  const rows = await fetchJson("/data/aggregated.json");
+  let rows;
+  try {
+    const idx = await fetchJson("/data/aggregated_index.json");
+    const parts = await Promise.all(idx.parts.map((n) => fetchJson("/data/" + n)));
+    rows = parts.flat();
+  } catch {
+    rows = await fetchJson("/data/aggregated.json");
+  }
   WA.aggregated = rows.filter((r) => !r.package || WA.isPkg(r.package)).map((r) => {
     const pkg = r.package ? WA.clean(r.package) : "";
     const brand = WA.remapBrand(pkg, r.brand);
